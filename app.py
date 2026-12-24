@@ -174,12 +174,10 @@ if st.button("Predict Risk"):
         ax = fig.gca()
         for txt in ax.texts:
             txt.set_fontsize(8)
-        fig.set_size_inches(14, 4)
+        fig.set_size_inches(14, 2.8)
+        fig.subplots_adjust(top=0.75, bottom=0.25)  # 压缩上下留白
         st.pyplot(fig)
         plt.close(fig)
-
-
-
 
     except Exception as e:
         st.error(f"An error occurred during prediction: {e}")
