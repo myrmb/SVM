@@ -147,7 +147,6 @@ if st.button("Predict Risk"):
         base_value = float(expected_value[class_index]) if expected_value.ndim > 0 else float(expected_value)
 
         # --- 修复后的绘图部分 ---
-       # --- 修复后的绘图部分 ---
         display_names = {
             "BMI": "BMI",
             "Sex": "Sex",
@@ -160,7 +159,7 @@ if st.button("Predict Risk"):
         plot_feature_names = [display_names.get(c, c) for c in features_df.columns]
 
         # 创建新的图形以避免与之前的图表冲突
-        fig, ax = plt.subplots(figsize=(12, 4))
+        fig, ax = plt.subplots(figsize=(12, 6))
         
         # 注意：这里不传 ax 参数让 shap 使用当前 active axes，
         # 或者更稳妥的方式是先 set current axes
