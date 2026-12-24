@@ -7,17 +7,7 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 
 # --- 配置部分 ---
-# 假设 svm_model.pkl 在当前脚本同级目录下
 MODEL_PATH = Path(__file__).resolve().with_name("svm_model.pkl")
-
-# 定义特征名称，必须与训练模型时的列名完全一致
-FEATURE_NAMES = [
-    "BMI",
-    "Sex",
-    "Number.of.staplers",
-    "Ondansetron",
-    "Chest.drains"
-]
 
 # --- 加载模型 ---
 @st.cache_resource
@@ -32,46 +22,71 @@ model = load_model()
 if model is None:
     st.stop()
 
+# --- 自动获取模型期望的特征名称 ---
+try:
+    # Sklearn 1.0+ 通常在 feature_names_in_ 属性中存储训练时的列名
+    MODEL_FEATURE_NAMES = list(model.feature_names_in_)
+except AttributeError:
+    # 备选方案：如果模型没有该属性，使用手动定义的顺序
+    MODEL_FEATURE_NAMES = [
+        "BMI",
+        "Male",
+        "Number.of.staplers",
+        "Ondansetron",
+        "Chest.drains"
+    ]
+
 # --- 页面设置 ---
 st.set_page_config(page_title="Postoperative CRP Risk Predictor", page_icon="🩺")
 st.title("Postoperative CRP Risk Predictor")
 
 st.markdown("""
-Please enter the patient's clinical data below to predict the risk of elevated postoperative CRP.
+Please enter the patient's clinical data below. 
 """)
 
 # --- 输入界面 ---
 st.subheader("Patient Data Input")
 
-# 1. BMI (连续变量)
-bmi = st.number_input("BMI (kg/m²)", min_value=10.0, max_value=60.0, value=24.0, step=0.1)
+# 定义输入字段与模型列名的映射关系
+input_mapping = {
+    "BMI": {"label": "BMI (kg/m²)", "type": "number", "min": 10, "max": 80, "val": 24.0},
+    "Number.of.staplers": {"label": "Number of staplers", "type": "number", "min": 0, "max": 50, "val": 0.0},
+    "Ondansetron": {"label": "Ondansetron dose (mg)", "type": "number", "min": 0, "max": 100, "val": 0.0},
+    "Male": {"label": "Gender (0=Female, 1=Male)", "type": "select", "options": [0, 1]},
+    "Chest.drains": {"label": "Chest drains", "type": "number", "min": 0, "max": 10, "val": 0.0}
+}
 
-# 2. Number of staplers (连续变量/计数)
-num_staplers = st.number_input("Number of staplers", min_value=0.0, max_value=50.0, value=0.0, step=1.0)
+user_inputs = {}
 
-# 3. Ondansetron (连续变量/剂量)
-ondansetron = st.number_input("Ondansetron dose (mg)", min_value=0.0, max_value=100.0, value=0.0, step=0.1)
-
-# 4. Sex (分类变量: 0=Female, 1=Male)
-sex = st.selectbox(
-    "Sex", 
-    options=[0, 1], 
-    format_func=lambda x: "Female (0)" if x == 0 else "Male (1)"
-)
-
-# 5. Chest drains (连续变量/计数)
-chest_drains = st.number_input("Chest drains", min_value=0.0, max_value=10.0, value=0.0, step=1.0)
+# 按照模型期望的顺序生成输入框，确保用户输入的逻辑顺序正确
+for col_name in MODEL_FEATURE_NAMES:
+    if col_name in input_mapping:
+        config = input_mapping[col_name]
+        if config["type"] == "number":
+            # 根据变量类型决定步长
+            step = 1.0 if col_name in ["Number.of.staplers", "Chest.drains"] else 0.1
+            val = st.number_input(
+                config["label"], 
+                min_value=float(config["min"]), 
+                max_value=float(config["max"]), 
+                value=float(config["val"]), 
+                step=step
+            )
+        elif config["type"] == "select":
+            val = st.selectbox(
+                config["label"], 
+                options=config["options"], 
+                format_func=lambda x: "Female (0)" if x == 0 else "Male (1)"
+            )
+        user_inputs[col_name] = val
+    else:
+        # 处理未知特征
+        st.warning(f"Unknown feature '{col_name}' found in model. Setting to 0.")
+        user_inputs[col_name] = 0.0
 
 # --- 数据预处理 ---
-# 构建 DataFrame，列名顺序必须与 FEATURE_NAMES 一致
-input_data = {
-    "BMI": bmi,
-    "Sex": sex,
-    "Number.of.staplers": num_staplers,
-    "Ondansetron": ondansetron,
-    "Chest.drains": chest_drains
-}
-features_df = pd.DataFrame([input_data], columns=FEATURE_NAMES)
+# 严格按照 MODEL_FEATURE_NAMES 的顺序构建 DataFrame
+features_df = pd.DataFrame([user_inputs], columns=MODEL_FEATURE_NAMES)
 
 # --- 预测按钮 ---
 if st.button("Predict Risk"):
@@ -81,7 +96,6 @@ if st.button("Predict Risk"):
         predicted_proba = model.predict_proba(features_df)[0]
         
         # 获取预测类别的概率
-        # model.classes_ 通常是 [0, 1]
         class_index = int(np.flatnonzero(model.classes_ == predicted_class)[0])
         probability = float(predicted_proba[class_index])
 
@@ -99,7 +113,7 @@ if st.button("Predict Risk"):
         if predicted_class == 1:
             st.warning(
                 f"**High Risk Alert**: The model predicts a high risk of elevated CRP (Probability: {probability:.1%}). "
-                "Please consult your healthcare provider for further evaluation and monitoring."
+                "Please consult your healthcare provider for further evaluation."
             )
         else:
             st.success(
@@ -110,57 +124,57 @@ if st.button("Predict Risk"):
         # 4. SHAP 解释性分析
         st.markdown("---")
         st.subheader("Model Interpretation (SHAP)")
-        st.write("The following plot shows how each feature contributed to the prediction.")
-
-        # 使用 KernelExplainer 适用于 SVM
-        # 背景数据使用模型的支持向量，如果没有则使用当前输入作为简单背景
-        background = getattr(model, "support_vectors_", features_df.values)
         
-        # 初始化解释器
+        # 使用 KernelExplainer 适用于 SVM
+        background = getattr(model, "support_vectors_", features_df.values)
         explainer = shap.KernelExplainer(model.predict_proba, background)
         
         # 计算 SHAP 值
-        # nsamples='auto' 让 SHAP 自动决定采样次数以平衡速度和精度
         shap_values = explainer.shap_values(features_df, nsamples="auto")
 
         # 处理 SHAP 输出格式
-        # 对于二分类，shap_values 可能是一个列表 [class_0_shap, class_1_shap] 或者一个数组
         if isinstance(shap_values, list):
-            # 取出预测类别对应的 SHAP 值
             shap_vals_for_class = np.asarray(shap_values[class_index])[0]
         else:
             shap_values_arr = np.asarray(shap_values)
             if shap_values_arr.ndim == 3:
-                # Shape: (1, n_features, n_classes)
                 shap_vals_for_class = shap_values_arr[0, :, class_index]
             else:
-                # Shape: (1, n_features) or similar
                 shap_vals_for_class = shap_values_arr[0]
 
-        # 获取基准值 (Expected Value)
+        # 获取基准值
         expected_value = np.asarray(explainer.expected_value)
-        if expected_value.ndim > 0:
-            base_value = float(expected_value[class_index])
-        else:
-            base_value = float(expected_value)
+        base_value = float(expected_value[class_index]) if expected_value.ndim > 0 else float(expected_value)
 
-        # 绘制 Force Plot
-        fig, ax = plt.subplots(figsize=(12, 6))
+        # --- 修复后的绘图部分 ---
+        # 为了显示友好名称，我们创建一个映射
+        display_names = {
+            "BMI": "BMI",
+            "Male": "Male Gender",
+            "Number.of.staplers": "Num. Staplers",
+            "Ondansetron": "Ondansetron",
+            "Chest.drains": "Chest Drains"
+        }
         
+        # 准备用于绘图的数据和名称
+        plot_features = features_df.iloc[0].rename(index=display_names)
+        plot_feature_names = [display_names.get(c, c) for c in features_df.columns]
+
+        # 调用 force_plot，注意：不要传 ax 参数
         shap.force_plot(
             base_value=base_value,
             shap_values=shap_vals_for_class,
-            features=features_df.iloc[0],
-            feature_names=FEATURE_NAMES,
+            features=plot_features,
+            feature_names=plot_feature_names,
             matplotlib=True,
-            show=False,
-            ax=ax
+            show=False
         )
         
-        # 调整布局并显示
-        plt.tight_layout()
+        # 获取当前活跃的 figure 并显示在 Streamlit 中
+        fig = plt.gcf()
+        fig.set_size_inches(12, 6) # 设置图形大小
         st.pyplot(fig)
-        plt.close(fig)
+        plt.close(fig) # 关闭图形以释放内存
 
     except Exception as e:
         st.error(f"An error occurred during prediction: {e}")
