@@ -66,9 +66,9 @@ chest_drains = st.number_input("Chest drains", min_value=0.0, max_value=10.0, va
 # 构建 DataFrame，列名顺序必须与 FEATURE_NAMES 一致
 input_data = {
     "BMI": bmi,
+    "Sex": sex,
     "Number.of.staplers": num_staplers,
     "Ondansetron": ondansetron,
-    "Sex": sex,
     "Chest.drains": chest_drains
 }
 features_df = pd.DataFrame([input_data], columns=FEATURE_NAMES)
