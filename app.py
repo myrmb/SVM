@@ -172,17 +172,12 @@ if st.button("Predict Risk"):
         # 获取当前活跃的 figure 并显示在 Streamlit 中
         fig = plt.gcf()
         ax = fig.gca()
-
-        target_labels = {"BMI", "Sex", "Stapler Number", "Ondansetron", "Chest Drains"}
         for txt in ax.texts:
-            s = txt.get_text().strip()
-            if s in target_labels:
-                txt.set_rotation(45)
-                txt.set_ha("right")
-
-        fig.set_size_inches(14, 5)
+            txt.set_fontsize(8)
+        fig.set_size_inches(14, 4)
         st.pyplot(fig)
         plt.close(fig)
+
 
 
 
