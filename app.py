@@ -30,7 +30,7 @@ except AttributeError:
     # 备选方案：如果模型没有该属性，使用手动定义的顺序
     MODEL_FEATURE_NAMES = [
         "BMI",
-        "Male",
+        "Sex",
         "Number.of.staplers",
         "Ondansetron",
         "Chest.drains"
@@ -52,7 +52,7 @@ input_mapping = {
     "BMI": {"label": "BMI (kg/m²)", "type": "number", "min": 10, "max": 80, "val": 24.0},
     "Number.of.staplers": {"label": "Number of staplers", "type": "number", "min": 0, "max": 50, "val": 0.0},
     "Ondansetron": {"label": "Ondansetron dose (mg)", "type": "number", "min": 0, "max": 100, "val": 0.0},
-    "Male": {"label": "Gender (0=Female, 1=Male)", "type": "select", "options": [0, 1]},
+    "Sex": {"label": "Gender (0=Female, 1=Male)", "type": "select", "options": [0, 1]},
     "Chest.drains": {"label": "Chest drains", "type": "number", "min": 0, "max": 10, "val": 0.0}
 }
 
@@ -150,7 +150,7 @@ if st.button("Predict Risk"):
         # 为了显示友好名称，我们创建一个映射
         display_names = {
             "BMI": "BMI",
-            "Male": "Male Gender",
+            "Sex": "Sex",
             "Number.of.staplers": "Num. Staplers",
             "Ondansetron": "Ondansetron",
             "Chest.drains": "Chest Drains"
