@@ -13,9 +13,9 @@ MODEL_PATH = Path(__file__).resolve().with_name("svm_model.pkl")
 # 定义特征名称，必须与训练模型时的列名完全一致
 FEATURE_NAMES = [
     "BMI",
+    "Sex",
     "Number.of.staplers",
     "Ondansetron",
-    "Sex",
     "Chest.drains"
 ]
 
