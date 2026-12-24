@@ -173,7 +173,7 @@ if st.button("Predict Risk"):
         fig = plt.gcf()
         ax = fig.gca()
         for txt in ax.texts:
-            txt.set_fontsize(8)
+            txt.set_fontsize(9)
         fig.set_size_inches(14, 2.8)
         fig.subplots_adjust(top=0.75, bottom=0.25)  # 压缩上下留白
         st.pyplot(fig)
