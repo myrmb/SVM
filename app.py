@@ -146,25 +146,20 @@ if st.button("Predict Risk"):
         expected_value = np.asarray(explainer.expected_value)
         base_value = float(expected_value[class_index]) if expected_value.ndim > 0 else float(expected_value)
 
-        # --- 修复后的绘图部分 ---
+# 为了显示友好名称，我们创建一个映射
         display_names = {
             "BMI": "BMI",
             "Sex": "Sex",
-            "Number.of.staplers": "Num. Staplers",
+            "Number.of.staplers": "Stapler Number",
             "Ondansetron": "Ondansetron",
             "Chest.drains": "Chest Drains"
         }
         
+        # 准备用于绘图的数据和名称
         plot_features = features_df.iloc[0].rename(index=display_names)
         plot_feature_names = [display_names.get(c, c) for c in features_df.columns]
 
-        # 创建新的图形以避免与之前的图表冲突
-        fig, ax = plt.subplots(figsize=(12, 6))
-        
-        # 注意：这里不传 ax 参数让 shap 使用当前 active axes，
-        # 或者更稳妥的方式是先 set current axes
-        plt.sca(ax) 
-        
+        # 调用 force_plot，注意：不要传 ax 参数
         shap.force_plot(
             base_value=base_value,
             shap_values=shap_vals_for_class,
@@ -174,12 +169,15 @@ if st.button("Predict Risk"):
             show=False
         )
         
-        # === 核心修改：旋转 X 轴标签 45 度 ===
-        # SHAP force plot 的特征名通常位于底部或作为刻度标签
-        ax.tick_params(axis='x', rotation=45)
-        
-        # 如果标签被截断，自动调整布局
-        plt.tight_layout()
-        
+        # 获取当前活跃的 figure 并显示在 Streamlit 中
+        fig = plt.gcf()
+        ax = fig.gca()
+        plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
+        fig.set_size_inches(12, 6)
         st.pyplot(fig)
         plt.close(fig)
+
+
+    except Exception as e:
+        st.error(f"An error occurred during prediction: {e}")
+        st.exception(e)
