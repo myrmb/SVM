@@ -171,11 +171,14 @@ if st.button("Predict Risk"):
         
         # 获取当前活跃的 figure 并显示在 Streamlit 中
         fig = plt.gcf()
-        ax = fig.gca()
-        plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
+        for txt in fig.texts:
+    # 只改特征名标签，按需判断
+            txt.set_rotation(45)
+            txt.set_ha("right")
         fig.set_size_inches(12, 6)
         st.pyplot(fig)
         plt.close(fig)
+
 
 
     except Exception as e:
